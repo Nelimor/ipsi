@@ -108,6 +108,9 @@ ipsi_diagnose <- function(object, B = 5000, seed = 2024) {
   fit <- attr(object$weights, "model")
   if (is.null(fit))
     stop("no fitted model stored; refit with `target` supplied")
+  if (isFALSE(object$derived))
+    message("weights were supplied, not derived from these data; ",
+            "the diagnostics refer to the calibration model")
 
   r <- stats::residuals(fit)
   sw <- stats::shapiro.test(r)

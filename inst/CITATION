@@ -3,18 +3,18 @@ citHeader("To cite the ipsi package in publications, please cite both the softwa
 bibentry(
   bibtype  = "Manual",
   title    = "ipsi: Integrated Phenotypic Selection Index for Multi-Trait Selection",
-  author   = c(person("C.", "Nelimor",
+  author   = c(person("Charles", "Nelimor",
                       comment = c(ORCID = "0000-0001-5112-4917"))),
   year     = "2026",
-  note     = "R package version 0.2.0",
+  note     = paste("R package version", meta$Version),
   url      = "https://github.com/Nelimor/ipsi",
   doi      = "10.5281/zenodo.21861916"
 )
 
 bibentry(
   bibtype  = "Unpublished",
-  title    = "Functional weighting of secondary traits for indirect selection in maize under heat and combined drought and heat stress",
-  author   = c(person("C.", "Nelimor",
+  title    = "Secondary-trait weights transfer across seasons and unrelated germplasm for maize selection under combined drought-heat stress",
+  author   = c(person("Charles", "Nelimor",
                       comment = c(ORCID = "0000-0001-5112-4917"))),
   year     = "2026",
   note     = "Manuscript in preparation"

@@ -10,6 +10,15 @@
 #' direction wrong reverses that trait's contribution and is the commonest way
 #' to obtain a nonsensical index, so no default is assumed.
 #'
+#' When weights are derived, a warning names any trait whose direct effect on
+#' the target runs against its stated direction. Such a trait is weighted by the
+#' size of its effect, not its sign.
+#'
+#' Traits are standardized within the population being scored, including when
+#' \code{weights} from another population are applied. A trait with no
+#' variation in that population contributes nothing to the scores. Rows with a
+#' missing trait value are rejected.
+#'
 #' @param data A data frame of genotype values, typically BLUPs, one row per
 #'   genotype.
 #' @param traits Character vector naming the secondary trait columns.
@@ -33,16 +42,21 @@
 #'   index and target.
 #'
 #' @examples
-#' \dontrun{
-#' fit <- ipsi(hs_blups,
-#'             traits    = c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB"),
-#'             target    = "GY",
-#'             direction = c("l", "l", "h", "l", "l", "l", "l"),
-#'             id        = "GENOTYPE")
+#' hs <- read.csv(system.file("extdata", "hs_blups.csv", package = "ipsi"))
+#' tr <- c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB")
+#' dir <- c("l", "l", "h", "l", "l", "l", "l")
+#'
+#' ## derive weights and score genotypes under heat stress
+#' fit <- ipsi(hs, traits = tr, target = "GY", direction = dir, id = "GENOTYPE")
 #' fit
 #' summary(fit)
 #' plot(fit)
-#' }
+#'
+#' ## apply the heat-stress weights to another population without its yield
+#' ds <- read.csv(system.file("extdata", "dshs_blups.csv", package = "ipsi"))
+#' new <- ipsi(ds, traits = tr, direction = dir, id = "GENOTYPE",
+#'             weights = fit$weights)
+#' head(new$scores)
 #' @export
 ipsi <- function(data, traits, target = NULL, direction, id = NULL,
                  weights = NULL, n_pc = "kaiser") {
@@ -64,20 +78,52 @@ ipsi <- function(data, traits, target = NULL, direction, id = NULL,
     stop("`direction` entries must be \"h\" or \"l\"")
   names(direction) <- traits
 
+  miss <- setdiff(c(traits, target), names(data))
+  if (length(miss))
+    stop("columns not found in data: ", paste(miss, collapse = ", "))
+  bad <- which(!stats::complete.cases(data[, traits, drop = FALSE]))
+  if (length(bad))
+    stop("missing values in `traits` in row(s) ",
+         paste(utils::head(bad, 10), collapse = ", "),
+         if (length(bad) > 10) ", ...",
+         "; impute or drop them first")
+
   ## ---- weights ------------------------------------------------------------
-  if (is.null(weights)) {
+  derived <- is.null(weights)
+  if (derived) {
     w_obj <- ipsi_weights(data, traits, target, n_pc = n_pc)
     w <- stats::setNames(w_obj$weight, w_obj$trait)[traits]
+
+    ## The path weight uses the size of each direct effect, not its sign. Flag
+    ## any trait whose direct effect on the target runs against its stated
+    ## direction, taking higher target values as desirable.
+    de <- stats::setNames(w_obj$direct, w_obj$trait)[traits]
+    against <- traits[!is.na(de) &
+                        ((direction == "h" & de < 0) | (direction == "l" & de > 0))]
+    if (length(against))
+      warning("direct effect on ", target, " runs against the stated direction for ",
+              paste(against, collapse = ", "),
+              "; these traits are weighted by the size of their effect only")
   } else {
     w_obj <- weights
     w <- if (inherits(weights, "ipsi_weights"))
       stats::setNames(weights$weight, weights$trait)[traits] else weights[traits]
     if (anyNA(w)) stop("`weights` does not cover every trait")
+    if (any(w < 0)) stop("`weights` must not be negative; use `direction` to orient traits")
+    if (!(sum(w) > 0)) stop("`weights` must have a positive sum")
     w <- w / sum(w)
   }
 
   ## ---- score --------------------------------------------------------------
   z <- scale(data[, traits, drop = FALSE])
+  flat <- traits[!(apply(data[, traits, drop = FALSE], 2, stats::sd) > 0)]
+  if (length(flat)) {
+    ## a trait with no variation cannot separate genotypes
+    if (!derived)
+      warning("no variation in ", paste(flat, collapse = ", "),
+              " in this population; it does not contribute to the scores")
+    z[, flat] <- 0
+  }
   sgn <- ifelse(direction == "h", 1, -1)
   zo <- sweep(z, 2, sgn, `*`)              # orient: higher is better
   score <- as.numeric(zo %*% w)
@@ -104,6 +150,7 @@ ipsi <- function(data, traits, target = NULL, direction, id = NULL,
 
   structure(list(scores = res, weights = w_obj, w = w,
                  direction = direction, traits = traits, target = target,
-                 agreement = agree, n = nrow(data)),
+                 agreement = agree, n = nrow(data), derived = derived,
+                 fit_data = data[, c(traits, target), drop = FALSE]),
             class = "ipsi")
 }

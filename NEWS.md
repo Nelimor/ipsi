@@ -1,3 +1,45 @@
+# ipsi 0.2.1
+
+## Bug fixes
+
+* `ipsi_weights()` no longer stops when a secondary trait has no variation
+  among genotypes. That trait gets a weight of zero, with a warning, and the
+  weights are derived from the other traits. Previously the call failed with
+  "0 (non-NA) cases".
+* `ipsi()` scores a population in which a trait has no variation. That trait
+  contributes nothing to the scores, with a warning, where it previously made
+  every score `NaN`.
+* `ipsi_select()` checks that `data` holds the same genotypes, in the same
+  order and with the same values, as the data used to fit. Data in another
+  order previously gave wrong differentials without any warning.
+* `ipsi_select()` returns percentages as `NA` for a trait whose mean is zero,
+  as for BLUP deviations. The README example previously reported genetic
+  advance of about 10^17 % of the mean. The new `target_mean` argument takes
+  the raw target mean for genetic advance as a percentage of the mean.
+* `ipsi()` rejects rows with missing trait values. They previously received a
+  missing score and were ranked last.
+* `ipsi()` rejects negative supplied weights.
+* Printing a subset of an `ipsi_weights` object no longer fails.
+
+## Other changes
+
+* Examples run on the bundled data and are no longer wrapped in `\dontrun{}`.
+  They previously referred to an object the package does not provide.
+* The maintainer is listed by full name, Charles Nelimor, with a current
+  email address. The citation and licence use the full name.
+* The citation reads the package version from DESCRIPTION.
+* Added the R-hub workflow for checks on R-devel across Linux, Windows and
+  macOS.
+* `ipsi()` warns when a trait's direct effect on the target runs against its
+  stated direction. Such traits are weighted by the size of their effect only.
+* `ipsi_diagnose()` notes when weights were supplied, since its diagnostics then
+  refer to the calibration model.
+* `intensity` in `ipsi_select()` is documented as the proportion selected.
+* Published-value tests compare on an absolute scale. The published weights are
+  rounded to four decimals, which the relative tolerance did not allow for. The
+  tests cite Table 3, which now holds the weights.
+* The citation gives the current manuscript title.
+
 # ipsi 0.2.0
 
 ## Weights now use every retained principal component

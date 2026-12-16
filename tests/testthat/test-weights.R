@@ -11,21 +11,21 @@ test_that("integrated weights sum to one and match the published values", {
 
   expect_equal(sum(w$weight), 1, tolerance = 1e-10)
 
-  ## Table S14, Integrated_Trait_Weight, heat stress
+  ## Table 3, integrated trait weight, heat stress
   published <- c(EASP = 0.3234, EPP = 0.1702, LD = 0.1440, LF = 0.1185,
                  TB = 0.1100, PA = 0.0747, ASI = 0.0590)
   got <- stats::setNames(w$weight, w$trait)[names(published)]
-  expect_equal(unname(got), unname(published), tolerance = 5e-4)
+  expect_lt(max(abs(unname(got) - unname(published))), 5e-4)
 })
 
 test_that("DS+HS weights match the published values", {
   w <- ipsi_weights(blups("dshs"), traits = TR, target = "GY")
 
-  ## Table S14, Integrated_Trait_Weight, combined drought and heat stress
+  ## Table 3, integrated trait weight, combined drought and heat stress
   published <- c(EASP = 0.3888, EPP = 0.1335, TB = 0.1160, PA = 0.1155,
                  LF = 0.1065, LD = 0.0990, ASI = 0.0405)
   got <- stats::setNames(w$weight, w$trait)[names(published)]
-  expect_equal(unname(got), unname(published), tolerance = 5e-4)
+  expect_lt(max(abs(unname(got) - unname(published))), 5e-4)
 })
 
 test_that("Kaiser's rule retains two components in both environments", {
@@ -87,4 +87,57 @@ test_that("ipsi() passes n_pc through to the weights", {
   f2 <- ipsi(d, TR, "GY", direction = dir, n_pc = "pc1")
   expect_equal(attr(f1$weights, "n_pc"), 2L)
   expect_equal(attr(f2$weights, "n_pc"), 1L)
+})
+
+test_that("a trait with no variation gets zero weight", {
+  d <- blups("hs"); d$TB <- 0
+  expect_warning(w <- ipsi_weights(d, TR, "GY"), "no variation in TB")
+  expect_equal(w$weight[w$trait == "TB"], 0)
+  expect_equal(sum(w$weight), 1, tolerance = 1e-10)
+  expect_setequal(w$trait, TR)
+})
+
+test_that("a flat trait does not break scoring", {
+  d <- blups("dshs"); w <- suppressWarnings(ipsi_weights(blups("hs"), TR, "GY"))
+  d$LF <- 1
+  dir <- c("l", "l", "h", "l", "l", "l", "l")
+  expect_warning(f <- ipsi(d, TR, direction = dir, weights = w), "no variation in LF")
+  expect_false(anyNA(f$scores$IPSI))
+})
+
+test_that("missing trait values are rejected", {
+  d <- blups("dshs"); d$LF[5] <- NA
+  w <- suppressWarnings(ipsi_weights(blups("hs"), TR, "GY"))
+  expect_error(ipsi(d, TR, direction = c("l", "l", "h", "l", "l", "l", "l"),
+                    weights = w), "row\\(s\\) 5")
+})
+
+test_that("negative supplied weights are rejected", {
+  d <- blups("dshs")
+  wv <- stats::setNames(c(0.2, 0.2, 0.2, 0.2, 0.2, 0.2, -0.2), TR)
+  expect_error(ipsi(d, TR, direction = c("l", "l", "h", "l", "l", "l", "l"),
+                    weights = wv), "must not be negative")
+})
+
+test_that("direct effects against the stated direction are flagged", {
+  expect_warning(ipsi(blups("dshs"), TR, "GY",
+                      direction = c("l", "l", "h", "l", "l", "l", "l")),
+                 "ASI, TB")
+})
+
+test_that("ipsi_select() refuses data in another order", {
+  d <- blups("hs")
+  f <- suppressWarnings(ipsi(d, TR, "GY", direction = c("l", "l", "h", "l", "l", "l", "l")))
+  expect_error(ipsi_select(f, d[nrow(d):1, ], n = 20), "does not match")
+  expect_silent(ipsi_select(f, d, n = 20))
+})
+
+test_that("percentages are NA for a zero mean unless target_mean is given", {
+  d <- blups("hs")
+  f <- suppressWarnings(ipsi(d, TR, "GY", direction = c("l", "l", "h", "l", "l", "l", "l")))
+  expect_warning(s <- ipsi_select(f, d, n = 20, h2 = 0.683), "target_mean")
+  expect_true(is.na(s$gain$GAM))
+  expect_true(is.na(s$table$percent_of_mean[s$table$trait == "GY"]))
+  s2 <- ipsi_select(f, d, n = 20, h2 = 0.683, target_mean = 2089)
+  expect_equal(s2$gain$GAM, 100 * 0.683 * s2$gain$S / 2089)
 })

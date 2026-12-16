@@ -4,7 +4,14 @@
 \alias{ipsi_select}
 \title{Selection differentials and predicted genetic advance}
 \usage{
-ipsi_select(object, data, n = NULL, intensity = NULL, h2 = NULL)
+ipsi_select(
+  object,
+  data,
+  n = NULL,
+  intensity = NULL,
+  h2 = NULL,
+  target_mean = NULL
+)
 }
 \arguments{
 \item{object}{An object of class \code{ipsi}.}
@@ -14,10 +21,15 @@ ipsi_select(object, data, n = NULL, intensity = NULL, h2 = NULL)
 \item{n}{Number of genotypes to select. Give either \code{n} or
 \code{intensity}.}
 
-\item{intensity}{Selection intensity as a proportion, for example 0.185.}
+\item{intensity}{Proportion of genotypes selected, for example 0.185. This
+is the selected proportion, not the standardized selection intensity i.}
 
 \item{h2}{Optional heritability of the target trait, used for predicted
 genetic advance.}
+
+\item{target_mean}{Optional population mean of the target trait on its
+original scale. Used for genetic advance as a percentage of the mean when
+\code{data} holds deviations, such as BLUPs.}
 }
 \value{
 An object of class \code{ipsi_selection} holding the selected
@@ -26,7 +38,7 @@ An object of class \code{ipsi_selection} holding the selected
   predicted genetic advance for the target trait.
 }
 \description{
-Applies a selection intensity to a fitted index and returns the selection
+Selects a proportion of genotypes by a fitted index and returns the selection
 differential for every trait, together with the predicted response for the
 target trait when a heritability is supplied.
 }
@@ -35,10 +47,24 @@ Predicted genetic advance uses the breeder's equation, GA = h2 * S, where S
 is the phenotypic selection differential and h2 the heritability of the
 target trait (Lush 1937; Falconer and Mackay 1996). Genetic advance as a
 percentage of the mean follows Johnson et al. (1955).
+
+Percentages need a population mean on the original scale. BLUPs expressed
+as deviations have a mean of zero, so percentages are returned as \code{NA}
+for any trait whose mean is zero. Supply \code{target_mean}, the raw mean of
+the target trait, to obtain genetic advance as a percentage of the mean in
+that case.
+
+\code{data} must hold the same genotypes, in the same order and with the same
+values, as the data used to fit \code{object}.
 }
 \examples{
-\dontrun{
-sel <- ipsi_select(fit, hs_blups, intensity = 0.185, h2 = 0.683)
+hs <- read.csv(system.file("extdata", "hs_blups.csv", package = "ipsi"))
+tr <- c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB")
+fit <- ipsi(hs, traits = tr, target = "GY",
+            direction = c("l", "l", "h", "l", "l", "l", "l"), id = "GENOTYPE")
+
+## the bundled values are BLUP deviations, so the raw grain yield mean
+## (2,089 kg/ha) is supplied for genetic advance as a percentage of the mean
+sel <- ipsi_select(fit, hs, intensity = 0.185, h2 = 0.683, target_mean = 2089)
 sel
-}
 }

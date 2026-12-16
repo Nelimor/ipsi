@@ -24,7 +24,9 @@ whole number keeps that many.}
 An object of class \code{ipsi_weights}: a data frame with one row per
   trait giving the standardized direct effect, the normalized path weight,
   the pooled principal component contribution, and the integrated weight.
-  Integrated weights sum to one. Two further columns, \code{pc1_contrib} and
+  Integrated weights sum to one. A trait with no variation among genotypes
+  gets a weight of zero, with a warning, and a missing direct effect.
+  Two further columns, \code{pc1_contrib} and
   \code{weight_pc1}, give the first-component-only values for comparison.
   Attributes carry the regression R squared, the residual effect, the number
   of components retained, their eigenvalues, and the variance they explain.
@@ -50,15 +52,11 @@ retained set. Because each component's squared loadings already sum to one,
 so does the pooled result.
 }
 \examples{
-\dontrun{
-w <- ipsi_weights(hs_blups,
-                  traits = c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB"),
-                  target = "GY")
+hs <- read.csv(system.file("extdata", "hs_blups.csv", package = "ipsi"))
+tr <- c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB")
+w <- ipsi_weights(hs, traits = tr, target = "GY")
 w
 
 ## first component only, as in ipsi 0.1.0
-ipsi_weights(hs_blups,
-             traits = c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB"),
-             target = "GY", n_pc = "pc1")
-}
+ipsi_weights(hs, traits = tr, target = "GY", n_pc = "pc1")
 }

@@ -30,14 +30,14 @@ values are desirable. May be named, in which case it is matched to
 
 \item{id}{Optional length-one character naming a genotype identifier column.}
 
-\item{n_pc}{How many principal components the weights retain. Passed to
-\code{\link{ipsi_weights}}; ignored when \code{weights} is supplied.
-Defaults to \code{"kaiser"}, every component with an eigenvalue above one.}
-
 \item{weights}{Optional \code{ipsi_weights} object or named numeric vector.
 Supply this to apply weights derived elsewhere, for instance from a
 calibration trial, to a population in which the target was not measured.
 When given, \code{target} may be \code{NULL}.}
+
+\item{n_pc}{How many principal components the weights retain. Passed to
+\code{\link{ipsi_weights}}; ignored when \code{weights} is supplied.
+Defaults to \code{"kaiser"}, every component with an eigenvalue above one.}
 }
 \value{
 An object of class \code{ipsi} containing the scores, the ranks, the
@@ -55,16 +55,30 @@ so that higher is always better before the weights are applied, which means a
 higher IPSI score always indicates a more desirable genotype. Getting a
 direction wrong reverses that trait's contribution and is the commonest way
 to obtain a nonsensical index, so no default is assumed.
+
+When weights are derived, a warning names any trait whose direct effect on
+the target runs against its stated direction. Such a trait is weighted by the
+size of its effect, not its sign.
+
+Traits are standardized within the population being scored, including when
+\code{weights} from another population are applied. A trait with no
+variation in that population contributes nothing to the scores. Rows with a
+missing trait value are rejected.
 }
 \examples{
-\dontrun{
-fit <- ipsi(hs_blups,
-            traits    = c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB"),
-            target    = "GY",
-            direction = c("l", "l", "h", "l", "l", "l", "l"),
-            id        = "GENOTYPE")
+hs <- read.csv(system.file("extdata", "hs_blups.csv", package = "ipsi"))
+tr <- c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB")
+dir <- c("l", "l", "h", "l", "l", "l", "l")
+
+## derive weights and score genotypes under heat stress
+fit <- ipsi(hs, traits = tr, target = "GY", direction = dir, id = "GENOTYPE")
 fit
 summary(fit)
 plot(fit)
-}
+
+## apply the heat-stress weights to another population without its yield
+ds <- read.csv(system.file("extdata", "dshs_blups.csv", package = "ipsi"))
+new <- ipsi(ds, traits = tr, direction = dir, id = "GENOTYPE",
+            weights = fit$weights)
+head(new$scores)
 }

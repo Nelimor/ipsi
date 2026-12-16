@@ -42,16 +42,24 @@ plot(fit)
 There is no default, because a wrong direction silently reverses that trait's
 contribution and is the commonest way to produce a meaningless index.
 
+When weights are derived, `ipsi()` warns about any trait whose direct effect on
+the target runs against its stated direction. In the bundled data this happens
+for ASI under heat stress, and for ASI and TB under combined drought and heat
+stress. These traits are weighted by the size of their effect only.
+
 ### Selection
 
 ```r
-sel <- ipsi_select(fit, d, intensity = 0.185, h2 = 0.683)
+sel <- ipsi_select(fit, d, intensity = 0.185, h2 = 0.683, target_mean = 2089)
 sel
 ```
 
 Returns the selection differential for every trait on the original and
 standardized scales, and the predicted genetic advance for the target trait
-from the breeder's equation.
+from the breeder's equation. The bundled BLUPs are deviations with a mean of
+zero, so `target_mean` gives the raw grain yield mean (2,089 kg/ha under heat
+stress) for genetic advance as a percentage of the mean. Without it that
+percentage is returned as `NA`.
 
 ### Applying weights elsewhere
 
@@ -91,7 +99,7 @@ For each secondary trait *t*:
 
 Version 0.1.0 used the first component alone. That discards traits whose
 variation loads on a later component, which in the maize heat stress data is
-where leaf firing and tassel blast live: together they carry 62.9% of the second
+where leaf firing and tassel blast live. Together they carry 62.9% of the second
 component under heat stress and 58.0% under combined drought and heat stress.
 Pass `n_pc = "pc1"` to reproduce the old behaviour.
 
